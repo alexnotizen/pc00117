@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BÀI 17 – BÀI KHÓA</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; font-family:Arial,"Microsoft YaHei",sans-serif;
+  background:linear-gradient(135deg,#eef4ff,#f9fbff);
+  display:flex; justify-content:center; color:#202124;
+}
+.app{width:min(900px,96vw); padding:20px 0 30px}
+h1{text-align:center;margin:0 0 6px;font-size:32px}
+.progress{text-align:center;font-size:18px;color:#666;margin-bottom:12px}
+.card-wrap{perspective:1200px; cursor:pointer}
+.card{
+  width:100%; height:600px; position:relative; transform-style:preserve-3d;
+  transition:transform .55s ease;
+}
+.card.flipped{transform:rotateY(180deg)}
+.face{
+  position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  border-radius:24px; background:white; box-shadow:0 12px 35px rgba(30,60,100,.15);
+  display:flex; flex-direction:column; justify-content:space-between;
+  padding:32px 36px; border:1px solid #e6eaf0; overflow:hidden;
+}
+.back{transform:rotateY(180deg)}
+
+.card-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 8px;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Tùy chỉnh thanh cuộn trơn tru, gọn đẹp */
+.card-content::-webkit-scrollbar { width: 8px; }
+.card-content::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; }
+.card-content::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+.card-content::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+.context-title {
+  font-weight: bold;
+  margin-bottom: 20px;
+  font-size: 20px;
+  color: #2c3e50;
+  line-height: 1.5;
+  border-bottom: 2px solid #edf2f7;
+  padding-bottom: 12px;
+}
+.dialogue-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.dialogue-table td {
+  vertical-align: top;
+  padding: 10px 0;
+}
+.speaker-col {
+  width: 140px;
+  color: #000000;
+  font-weight: bold;
+  font-size: 22px;
+  white-space: nowrap;
+}
+.speaker-col-front {
+  width: 140px;
+  color: #718096;
+  font-weight: bold;
+  font-size: 32px;
+  white-space: nowrap;
+}
+.speech-col {
+  color: #e53e3e;
+  font-weight: bold;
+  font-size: 32px;
+  line-height: 1.5;
+}
+.speech-col-back {
+  color: #e53e3e;
+  font-weight: bold;
+  font-size: 24px;
+  line-height: 1.5;
+}
+.pinyin-block {
+  color: #718096;
+  font-weight: bold;
+  font-size: 20px;
+  margin-top: 4px;
+  margin-bottom: 4px;
+  display: block;
+}
+.meaning-text {
+  font-size: 19px;
+  color: #4b5563;
+  font-weight: normal;
+  margin-top: 4px;
+}
+
+.controls{display:flex;gap:16px;justify-content:center;margin-top:22px}
+button{
+  border:0;border-radius:14px;padding:16px 26px;font-size:20px;
+  cursor:pointer;background:#e9eef7;color:#233044;
+}
+button.primary{background:#2563eb;color:white}
+button:hover{filter:brightness(.97)}
+.extra{display:flex;justify-content:center;gap:10px;margin-top:14px}
+.shuffle{background:#e9f8ef}
+
+@media(max-width:600px){
+ .app{padding-top:16px}.card{height:624px}
+ .face{padding:22px 20px}
+ .context-title{font-size:16px; margin-bottom:14px}
+ .speaker-col{width:100px; font-size:16px}
+ .speaker-col-front{width:100px; font-size:22px}
+ .speech-col{font-size:22px}
+ .speech-col-back{font-size:18px}
+ .pinyin-block{font-size:15px;}
+ .meaning-text{font-size:14px}
+ .controls button{padding:12px 16px; font-size:16px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🇨🇳 BÀI 17 – BÀI KHÓA</h1>
+
+  <div class="progress" id="progress"></div>
+
+  <div class="card-wrap" id="cardWrap" onclick="flipCard()">
+    <div class="card" id="card">
+      <div class="face front">
+        <div class="card-content" id="frontContent"></div>
+      </div>
+      <div class="face back">
+        <div class="card-content" id="backContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button onclick="event.stopPropagation();prevCard()">← Trước</button>
+    <button class="primary" onclick="event.stopPropagation();flipCard()">Lật thẻ</button>
+    <button onclick="event.stopPropagation();nextCard()">Tiếp →</button>
+  </div>
+  <div class="extra">
+    <button class="shuffle" onclick="event.stopPropagation();shuffleCards()">🔀 Trộn thẻ</button>
+  </div>
+</div>
+
+<script>
+const originalCards = [
+  {
+    "frontContext": "BÀI KHÓA 1: Bàn chuyện đi xem lá đỏ, nhưng trời âm u sắp mưa",
+    "frontLines": [
+      { "speaker": "旁白:", "speech": "秋天了，天气凉了，山上的树叶都红了。" },
+      { "speaker": "旁白:", "speech": "西蒙他们打算今天去香山看红叶，可是真不巧，天阴了，要下雨了。" }
+    ],
+    "backLines": [
+      { "speaker": "旁白:", "speech": "秋天了，天气凉了，山上的树叶都红了。", "pinyin": "Qiūtiān le, tiānqì liáng le, shān shang de shùyè dōu hóng le.", "meaning": "Mùa thu rồi, thời tiết se lạnh, lá trên núi đều đỏ rồi." },
+      { "speaker": "旁白:", "speech": "西蒙他们打算今天去香山看红叶，可是真不巧，天阴了，要下雨了。", "pinyin": "Xīméng tāmen dǎsuàn jīntiān qù Xiāng Shān kàn hóngyè, kěshì zhēn bù qiǎo, tiān yīn le, yào xià yǔ le.", "meaning": "Simon và mọi người dự định hôm nay đi Hương Sơn xem lá đỏ, nhưng thật không trùng hợp, trời âm u rồi, sắp mưa rồi." }
+    ]
+  },
+  {
+    "frontContext": "BÀI KHÓA 2: Giới thiệu về công việc, sức khỏe và ngoại hình hiện tại",
+    "frontLines": [
+      { "speaker": "旁白:", "speech": "小雨现在是职员了，工作很忙，玩儿的时间少了，也不能睡懒觉了。" },
+      { "speaker": "旁白:", "speech": "前几天他病了，现在已经好了。" },
+      { "speaker": "旁白:", "speech": "最近他有点儿瘦了，不过看上去更帅了。" }
+    ],
+    "backLines": [
+      { "speaker": "旁白:", "speech": "小雨现在是职员了，工作很忙，玩儿的时间少了，也不能睡懒觉了。", "pinyin": "Xiǎoyǔ xiànzài shì zhíyuán le, gōngzuò hěn máng, wánr de shíjiān shǎo le, yě bù néng shuì lǎnjiào le.", "meaning": "Tiểu Vũ bây giờ đã là nhân viên rồi, công việc rất bận, thời gian chơi ít đi rồi, cũng không thể ngủ nướng được nữa." },
+      { "speaker": "旁白:", "speech": "前几天他病了，现在已经好了。", "pinyin": "Qián jǐ tiān tā bìng le, xiànzài yǐjīng hǎo le.", "meaning": "Mấy hôm trước cậu ấy bị ốm, bây giờ đã khỏi rồi." },
+      { "speaker": "旁白:", "speech": "最近他有点儿瘦了，不过看上去更帅了。", "pinyin": "Zuìjìn tā yǒudiǎnr shòu le, bùguò kàn shangqu gèng shuài le.", "meaning": "Gần đây cậu ấy hơi gầy đi, nhưng trông có vẻ đẹp trai hơn rồi." }
+    ]
+  },
+  {
+    "frontContext": "BÀI KHÓA 3: Dự định đi ăn và mua quà trước khi về nước",
+    "frontLines": [
+      { "speaker": "旁白:", "speech": "现在十一点五十了，要下课了。" },
+      { "speaker": "旁白:", "speech": "下课以后，西蒙打算先去食堂吃饭，然后去商店。" },
+      { "speaker": "旁白:", "speech": "他下星期就要回国了，他要给家里人和亲戚朋友买点儿礼物。" }
+    ],
+    "backLines": [
+      { "speaker": "旁白:", "speech": "现在十一点五十了，要下课了。", "pinyin": "Xiànzài shíyī diǎn wǔshí le, yào xià kè le.", "meaning": "Bây giờ là 11 giờ 50 rồi, sắp tan học rồi." },
+      { "speaker": "旁白:", "speech": "下课以后，西蒙打算先去食堂吃饭，然后去商店。", "pinyin": "Xià kè yǐhòu, Xīméng dǎsuàn xiān qù shítáng chī fàn, ránhòu qù shāngdiàn.", "meaning": "Sau khi tan học, Simon dự định trước tiên đi căn-tin ăn cơm, sau đó đi cửa hàng." },
+      { "speaker": "旁白:", "speech": "他下星期就要回国了，他要给家里人和亲戚朋友买点儿礼物。", "pinyin": "Tā xià xīngqī jiù yào huí guó le, tā yào gěi jiālǐrén hé qīnqi péngyou mǎi diǎnr lǐwù.", "meaning": "Tuần sau cậu ấy sắp về nước rồi, cậu ấy muốn mua cho người nhà và bạn bè người thân ít quà." }
+    ]
+  }
+];
+
+let cards = [...originalCards];
+let index = 0;
+let flipped = false;
+
+function render(){
+  const c = cards[index];
+  
+  let frontHtml = `<div class="context-title">${c.frontContext}</div><table class="dialogue-table">`;
+  c.frontLines.forEach(line => {
+    frontHtml += `
+      <tr>
+        <td class="speaker-col-front">${line.speaker}</td>
+        <td class="speech-col">${line.speech}</td>
+      </tr>`;
+  });
+  frontHtml += `</table>`;
+  const frontContentEl = document.getElementById('frontContent');
+  frontContentEl.innerHTML = frontHtml;
+  frontContentEl.scrollTop = 0;
+
+  let backHtml = `<div class="context-title">${c.frontContext}</div><table class="dialogue-table">`;
+  c.backLines.forEach(line => {
+    backHtml += `
+      <tr>
+        <td class="speaker-col">${line.speaker}</td>
+        <td class="speech-col-back">
+          ${line.speech}
+          <div class="pinyin-block">${line.pinyin}</div>
+          <div class="meaning-text">${line.meaning}</div>
+        </td>
+      </tr>`;
+  });
+  backHtml += `</table>`;
+  const backContentEl = document.getElementById('backContent');
+  backContentEl.innerHTML = backHtml;
+  backContentEl.scrollTop = 0;
+
+  document.getElementById('progress').textContent = `Thẻ ${index+1} / ${cards.length}`;
+  document.getElementById('card').classList.toggle('flipped', flipped);
+}
+
+function flipCard(){
+  flipped = !flipped;
+  document.getElementById('card').classList.toggle('flipped', flipped);
+}
+
+function nextCard(){
+  index = (index + 1) % cards.length;
+  flipped = false; render();
+}
+
+function prevCard(){
+  index = (index - 1 + cards.length) % cards.length;
+  flipped = false; render();
+}
+
+function shuffleCards(){
+  for(let i=cards.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [cards[i],cards[j]]=[cards[j],cards[i]];
+  }
+  index=0; flipped=false; render();
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight') nextCard();
+  else if(e.key==='ArrowLeft') prevCard();
+  else if(e.key===' ' || e.key==='Enter'){
+    e.preventDefault();
+    flipCard();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
